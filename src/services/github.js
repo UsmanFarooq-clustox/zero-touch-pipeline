@@ -120,12 +120,15 @@ class GitHubService {
     if (fetched) {
       logger.info(`[GitHub] Creating branch '${branchName}' from origin/${baseBranch}...`);
       try {
-        await this._git(['checkout', '-b', branchName, `origin/${baseBranch}`], appOutputDir);
+        // -f (force): discards local changes to files that exist on origin/baseBranch
+        // (e.g. a leftover .gitignore from a prior run).  Untracked generated app
+        // files are never touched by checkout, so they are always preserved.
+        await this._git(['checkout', '-f', '-b', branchName, `origin/${baseBranch}`], appOutputDir);
       } catch (branchErr) {
         // Branch could already exist locally on a re-entrant run
         if (branchErr.message.includes('already exists')) {
           logger.warn(`[GitHub] Branch '${branchName}' already exists locally — checking it out`);
-          await this._git(['checkout', branchName], appOutputDir);
+          await this._git(['checkout', '-f', branchName], appOutputDir);
         } else {
           throw branchErr;
         }
