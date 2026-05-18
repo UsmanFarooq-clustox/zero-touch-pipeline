@@ -34,6 +34,9 @@ const services = {
   mailerService:      new MailerService(config.mailer),
 };
 
+// Log resolved email configuration at startup so missing vars are visible immediately.
+services.mailerService.logConfiguration();
+
 // ─────────────────────────────────────────────────────────────────────────────
 // PipelineRun — tracks status, timing, and result of every stage
 //

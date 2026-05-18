@@ -82,6 +82,30 @@ class MailerService {
     return { ok: true };
   }
 
+  // isConfiguredVerbose — like isConfigured() but also logs the resolved values
+  // so you can see exactly what the pipeline picked up from .env at startup.
+  logConfiguration() {
+    const provider = (process.env.EMAIL_PROVIDER || 'nodemailer').toLowerCase().trim();
+    const to   = this.config.to   || '(not set)';
+    const from = this.config.from || this.config.user || '(not set)';
+    const host = this.config.host || '(not set)';
+
+    logger.info(`[Mailer] Configuration:`);
+    logger.info(`[Mailer]   provider  = ${provider}`);
+    logger.info(`[Mailer]   SMTP host = ${host}:${this.config.port || 587}`);
+    logger.info(`[Mailer]   SMTP user = ${this.config.user || '(not set)'}`);
+    logger.info(`[Mailer]   from      = ${from}`);
+    logger.info(`[Mailer]   to        = ${to}`);
+
+    const cfg = this.isConfigured();
+    if (cfg.ok) {
+      logger.info(`[Mailer]   status    = ✓ ready`);
+    } else {
+      logger.warn(`[Mailer]   status    = ✗ incomplete — ${cfg.reason}`);
+    }
+    return cfg;
+  }
+
   // ---------------------------------------------------------------------------
   // sendQAReport
   // ---------------------------------------------------------------------------
@@ -140,7 +164,21 @@ class MailerService {
     const from       = this.config.from || this.config.user;
     const provider   = (process.env.EMAIL_PROVIDER || 'nodemailer').toLowerCase().trim();
 
-    logger.info(`[Mailer] Email enabled — provider=${provider}  from=${from}  to=${recipients.join(', ')}`);
+    // Belt-and-suspenders: catch empty recipient list even if isConfigured() passed.
+    // This fires when EMAIL_TO is whitespace-only or otherwise unparseable.
+    if (recipients.length === 0) {
+      logger.warn(`[Mailer] ✗ Email skipped — recipient list is empty`);
+      logger.warn(`[Mailer]   Set EMAIL_TO (or REPORT_EMAIL_TO) in .env`);
+      return {
+        sent: false, skipped: true,
+        messageId: null, attachmentCount: attachments.length,
+        recipientCount: 0, error: 'No recipient configured (EMAIL_TO is empty)',
+      };
+    }
+
+    logger.info(`[Mailer] Email enabled — provider=${provider}  SMTP=${this.config.host}:${this.config.port || 587}`);
+    logger.info(`[Mailer]   from = ${from}`);
+    logger.info(`[Mailer]   to   = ${recipients.join(', ')}`);
     logger.info(`[Mailer] Sending: "${subject}"  attachments=${attachments.length}`);
 
     try {

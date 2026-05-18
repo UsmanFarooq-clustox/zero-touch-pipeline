@@ -5,7 +5,7 @@
   "main": "cron.js",
   "scripts": {
     "start": "node cron.js",
-    "pipeline:once": "node -e \"require('./src/pipeline').run()\"",
+    "pipeline:once": "node -r dotenv/config -e \"require('./src/pipeline').run()\"",
     "test": "node --test",
     "test:jira": "node scripts/test-jira-connection.js"
   },

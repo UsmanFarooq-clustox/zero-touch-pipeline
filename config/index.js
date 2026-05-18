@@ -34,8 +34,10 @@ const config = {
     port: parseInt(process.env.SMTP_PORT || '587', 10),
     user: process.env.SMTP_USER,
     pass: process.env.SMTP_PASS,
-    from: process.env.SMTP_FROM,
-    to: process.env.REPORT_EMAIL_TO,
+    // EMAIL_FROM / EMAIL_TO are the canonical names; SMTP_FROM / REPORT_EMAIL_TO
+    // are accepted as fallbacks for backward compatibility.
+    from: process.env.EMAIL_FROM || process.env.SMTP_FROM,
+    to:   process.env.EMAIL_TO   || process.env.REPORT_EMAIL_TO,
   },
 
   pipeline: {
