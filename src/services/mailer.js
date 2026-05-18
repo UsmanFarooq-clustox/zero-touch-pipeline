@@ -138,9 +138,10 @@ class MailerService {
   async _send({ subject, html, text, attachments = [] }) {
     const recipients = this._parseRecipients(this.config.to);
     const from       = this.config.from || this.config.user;
+    const provider   = (process.env.EMAIL_PROVIDER || 'nodemailer').toLowerCase().trim();
 
-    logger.info(`[Mailer] Sending: "${subject}" → ${recipients.join(', ')}`);
-    logger.info(`[Mailer] Attachments: ${attachments.length}`);
+    logger.info(`[Mailer] Email enabled — provider=${provider}  from=${from}  to=${recipients.join(', ')}`);
+    logger.info(`[Mailer] Sending: "${subject}"  attachments=${attachments.length}`);
 
     try {
       const result = await this._getProvider().send({
@@ -152,8 +153,7 @@ class MailerService {
         attachments,
       });
 
-      logger.info(`[Mailer] ✓ Sent  : ${result.messageId}`);
-      logger.info(`[Mailer] ✓ To    : ${(result.accepted || recipients).join(', ')}`);
+      logger.info(`[Mailer] ✓ Email sent — messageId=${result.messageId}  to=${(result.accepted || recipients).join(', ')}`);
 
       return {
         sent:            true,
@@ -164,7 +164,7 @@ class MailerService {
         error:           null,
       };
     } catch (err) {
-      logger.error(`[Mailer] Failed to send "${subject}": ${err.message}`);
+      logger.error(`[Mailer] ✗ Email failed — ${err.message}`);
       return {
         sent:            false,
         skipped:         false,
